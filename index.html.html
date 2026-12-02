@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>神经外科术后肺炎风险预测计算器</title>
+    <style>
+        body { font-family: "Microsoft YaHei", sans-serif; background-color: #f4f7f6; padding: 20px; }
+        .container { max-width: 500px; margin: 0 auto; background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: #2c3e50; font-size: 22px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; font-weight: bold; color: #34495e; }
+        input, select { width: 100%; padding: 10px; border: 1px solid #bdc3c7; border-radius: 5px; box-sizing: border-box; font-size: 16px; }
+        button { width: 100%; padding: 12px; background-color: #3498db; color: white; border: none; border-radius: 5px; font-size: 18px; cursor: pointer; margin-top: 10px; }
+        button:hover { background-color: #2980b9; }
+        .result { margin-top: 20px; padding: 15px; background-color: #e8f8f5; border-left: 5px solid #1abc9c; font-size: 18px; font-weight: bold; text-align: center; color: #16a085; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>神经外科术后肺炎风险预测</h2>
+    
+    <div class="form-group">
+        <label>术中出血量 (mL):</label>
+        <input type="number" id="blood" value="100" min="0">
+    </div>
+    
+    <div class="form-group">
+        <label>手术时长 (小时):</label>
+        <input type="number" id="time" value="3" step="0.5" min="0">
+    </div>
+    
+    <div class="form-group">
+        <label>是否急症手术:</label>
+        <select id="emergency">
+            <option value="0">否</option>
+            <option value="1">是</option>
+        </select>
+    </div>
+    
+    <div class="form-group">
+        <label>术前意识状态:</label>
+        <select id="consciousness">
+            <option value="clear">清醒</option>
+            <option value="drowsy">嗜睡</option>
+            <option value="sopor">昏睡</option>
+            <option value="coma">昏迷</option>
+        </select>
+    </div>
+    
+    <div class="form-group">
+        <label>ASA分级:</label>
+        <select id="asa">
+            <option value="12">Ⅰ~Ⅱ级</option>
+            <option value="3">Ⅲ级</option>
+            <option value="4">Ⅳ级</option>
+            <option value="5">Ⅴ级</option>
+        </select>
+    </div>
+    
+    <button onclick="calculateRisk()">计算预测概率</button>
+    
+    <div class="result" id="resultBox">请点击上方按钮计算</div>
+</div>
+
+<script>
+    function calculateRisk() {
+        // 获取输入值
+        let blood = parseFloat(document.getElementById('blood').value);
+        let time = parseFloat(document.getElementById('time').value);
+        let emergency = parseFloat(document.getElementById('emergency').value);
+        let consciousness = document.getElementById('consciousness').value;
+        let asa = document.getElementById('asa').value;
+
+        // 核心公式计算 (Logit P)
+        let logit_p = -6.382 + (0.260 * Math.log(1 + blood)) + (0.215 * time) + (0.768 * emergency);
+
+        // 加上术前意识的系数
+        if (consciousness === 'sopor') { logit_p += 1.105; }
+        else if (consciousness === 'coma') { logit_p += 0.899; }
+        
+        // 加上ASA分级的系数
+        if (asa === '3') { logit_p += 0.750; }
+        else if (asa === '4') { logit_p += 1.026; }
+
+        // 转换为概率 (P = 1 / (1 + e^-logit))
+        let prob = 1 / (1 + Math.exp(-logit_p));
+        let probPercent = (prob * 100).toFixed(1);
+
+        // 输出结果
+        let resultBox = document.getElementById('resultBox');
+        if (isNaN(probPercent)) {
+            resultBox.innerHTML = "请输入有效的数值！";
+            resultBox.style.color = "red";
+        } else {
+            resultBox.innerHTML = "术后肺炎预测概率：" + probPercent + " %";
+            resultBox.style.color = "#16a085";
+        }
+    }
+</script>
+
+</body>
+</html>
